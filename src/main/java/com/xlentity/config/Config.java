@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -16,11 +17,13 @@ public final class Config {
 
     /* ---------- PUBLIC: структуры, которыми пользуются остальные классы ---------- */
 
-    public static final Map<Integer, Double> HEALTH_CONFIG = new LinkedHashMap<>();
-    public static final Map<Integer, Double> DAMAGE_CONFIG = new LinkedHashMap<>();
-    public static final Map<Integer, Double> SPEED_CONFIG = new LinkedHashMap<>();
+    // Карты — неизменяемые снимки: reload публикует новую карту одним присваиванием volatile-поля,
+    // поэтому потоки спавна никогда не видят наполовину заполненную карту. Читатель берёт поле один раз.
+    public static volatile Map<Integer, Double> HEALTH_CONFIG = Map.of();
+    public static volatile Map<Integer, Double> DAMAGE_CONFIG = Map.of();
+    public static volatile Map<Integer, Double> SPEED_CONFIG = Map.of();
 
-    public static final Map<String, Double> POTIONS = new LinkedHashMap<>();
+    public static volatile Map<String, Double> POTIONS = Map.of();
 
     public static volatile double ARMOR_DROP_CHANCE;
     public static volatile double WEAPON_DROP_CHANCE;
@@ -29,11 +32,11 @@ public final class Config {
     public static volatile boolean MODIFY_FRIENDLY;
     public static volatile NightmareStalkerSettings NIGHTMARE_STALKER = new NightmareStalkerSettings();
 
-    public static final Map<String, Double> ARMOR_ITEM = new LinkedHashMap<>();
-    public static final Map<String, Double> ARMOR_TYPE = new LinkedHashMap<>();
-    public static final Map<String, Double> WEAPON_ITEM = new LinkedHashMap<>();
-    public static final Map<String, Double> WEAPON_TYPE = new LinkedHashMap<>();
-    public static final Map<String, Double> ENCHANT = new LinkedHashMap<>();
+    public static volatile Map<String, Double> ARMOR_ITEM = Map.of();
+    public static volatile Map<String, Double> ARMOR_TYPE = Map.of();
+    public static volatile Map<String, Double> WEAPON_ITEM = Map.of();
+    public static volatile Map<String, Double> WEAPON_TYPE = Map.of();
+    public static volatile Map<String, Double> ENCHANT = Map.of();
 
     /* ---------- внутренняя кухня ---------- */
 
@@ -95,13 +98,24 @@ public final class Config {
      *  Перекладываем значения в публичные поля
      * ===================================================================*/
     private static void applyToStatics(ConfigData d) {
+        // Сначала строим все снимки в стороне (при ошибке в данных ничего не публикуется), затем публикуем.
+        Map<Integer, Double> health = snapshot(toIntDoubleMap(d.attributes.maxHealth));
+        Map<Integer, Double> damage = snapshot(toIntDoubleMap(d.attributes.attackDamage));
+        Map<Integer, Double> speed = snapshot(toIntDoubleMap(d.attributes.movementSpeed));
+        Map<String, Double> potions = snapshot(toStrDoubleMap(d.potions));
+        Map<String, Double> armorItem = snapshot(toStrDoubleMap(d.equipment.armor.item));
+        Map<String, Double> armorType = snapshot(toStrDoubleMap(d.equipment.armor.type));
+        Map<String, Double> weaponItem = snapshot(toStrDoubleMap(d.equipment.weapon.item));
+        Map<String, Double> weaponType = snapshot(toStrDoubleMap(d.equipment.weapon.type));
+        Map<String, Double> enchant = snapshot(toStrDoubleMap(d.equipment.enchant));
+
         NIGHTMARE_STALKER = d.nightmareStalker == null ? new NightmareStalkerSettings() : d.nightmareStalker;
 
-        syncMap(HEALTH_CONFIG, toIntDoubleMap(d.attributes.maxHealth));
-        syncMap(DAMAGE_CONFIG, toIntDoubleMap(d.attributes.attackDamage));
-        syncMap(SPEED_CONFIG, toIntDoubleMap(d.attributes.movementSpeed));
+        HEALTH_CONFIG = health;
+        DAMAGE_CONFIG = damage;
+        SPEED_CONFIG = speed;
 
-        syncMap(POTIONS, toStrDoubleMap(d.potions));
+        POTIONS = potions;
 
         ARMOR_DROP_CHANCE = d.equipment.armorDropChance;
         WEAPON_DROP_CHANCE = d.equipment.weaponDropChance;
@@ -109,16 +123,16 @@ public final class Config {
         WEAPON_ENCHANT_CHANCE = d.equipment.weaponEnchantChance;
         MODIFY_FRIENDLY = d.modifyFriendly != 0;
 
-        syncMap(ARMOR_ITEM, toStrDoubleMap(d.equipment.armor.item));
-        syncMap(ARMOR_TYPE, toStrDoubleMap(d.equipment.armor.type));
-        syncMap(WEAPON_ITEM, toStrDoubleMap(d.equipment.weapon.item));
-        syncMap(WEAPON_TYPE, toStrDoubleMap(d.equipment.weapon.type));
-        syncMap(ENCHANT, toStrDoubleMap(d.equipment.enchant));
+        ARMOR_ITEM = armorItem;
+        ARMOR_TYPE = armorType;
+        WEAPON_ITEM = weaponItem;
+        WEAPON_TYPE = weaponType;
+        ENCHANT = enchant;
     }
 
-    private static <K, V> void syncMap(Map<K, V> dst, Map<K, V> src) {
-        dst.clear();
-        dst.putAll(src);
+    /** Порядок записей сохраняется (взвешенный выбор от него зависит); карта после публикации не меняется. */
+    private static <K, V> Map<K, V> snapshot(LinkedHashMap<K, V> fresh) {
+        return Collections.unmodifiableMap(fresh);
     }
 
     /* =====================================================================
