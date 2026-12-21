@@ -1,33 +1,6 @@
-# AGENTS.md
+# xlentity · серверный NeoForge
 
-Инструкции для `xlentity`.
+Если чат открыт отдельно, прочти `F:\dev\xlmine\AGENTS.md`. Проверка — `.\gradlew.bat build`.
 
-- Отвечай на русском, коротко и по делу.
-- Текстовые файлы сохраняй в UTF-8 без BOM.
-- Для поиска используй `rg` / `rg --files`.
-- Сборку Gradle можно запускать для проверки изменений.
-- Не трогай чужие несвязанные изменения.
-
-## Что это
-
-`xlentity` - серверный NeoForge-мод для контроля мобов на XLMine.
-Он меняет параметры сущностей при спавне и управляется конфигом `config/xlentity.json`.
-
-## Что меняет
-
-- На `FinalizeSpawnEvent` меняет атрибуты мобов по конфигу: здоровье, урон, скорость, follow range и другие поддержанные параметры.
-- Может выдавать мобам броню/оружие и настраивать шансы выпадения экипировки.
-- Учитывает категории/типы сущностей из конфига.
-- Добавляет команду `/xlentity reload` для перечитывания `xlentity.json` без перезапуска.
-
-## Важные файлы
-
-- `src/main/java/com/xlentity/Core.java` - точка входа мода.
-- `src/main/java/com/xlentity/main/EntitySpawnHandler.java` - применение настроек при спавне.
-- `src/main/java/com/xlentity/config/Config.java` - структура и загрузка `config/xlentity.json`.
-- `src/main/java/com/xlentity/command/ReloadCommand.java` - команда reload.
-- `src/main/templates/META-INF/neoforge.mods.toml` - metadata мода.
-
-## Проверка
-
-- `./gradlew build`
+- [EntitySpawnHandler](src/main/java/com/xlentity/main/EntitySpawnHandler.java) применяет атрибуты, эффекты и экипировку при спавне. [Nightmare Stalker](docs/nightmare-stalker-balance.md) имеет отдельные правила и mixin.
+- [Config.java](src/main/java/com/xlentity/config/Config.java) читает `config/xlentity.json`. Сделай backup и проверь JSON до `/xlentity reload`. При ошибке чтения `loadOrCreate` может записать значения по умолчанию поверх файла.
