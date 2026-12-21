@@ -1,22 +1,16 @@
-xlentity
-===================================
-`Server-side` mod `1.21.1` `NeoForge` `21.1.117` (not tested on others).
+# xlentity
 
-`xlentity` lets you customize nearly every aspect of mob spawning-attribute boosts, 
-endless potion effects, armor and weapon assignment, enchantments and more - by 
-editing a single JSON file, without touching any code.  
+Серверный мод NeoForge для Minecraft 1.21.1. Меняет атрибуты, эффекты, оружие и броню мобов при спавне. Для [Nightmare Stalker](docs/nightmare-stalker-balance.md) есть отдельные параметры.
 
-Please, if you like what I do, put at least a star on Github.
-
-### Configuration `config/xlentity.json`
+Сохраните копию `config/xlentity.json`. Пример ниже поясняет основные поля, комментарии в рабочий JSON не переносите. Сверяйте структуру с [Config.java](src/main/java/com/xlentity/config/Config.java). При ошибке чтения мод может заменить файл настройками по умолчанию. Проверьте JSON и выполните `/xlentity reload`.
 
 ```json5
 {
   // Apply for friendly 0 or 1
-  "modifyFriendly": 0, 
-  
+  "modifyFriendly": 0,
+
   "attributes": {
-    
+
     "maxHealth": {
       // 1% for boost health x6
       "1": 6.0,
@@ -28,7 +22,7 @@ Please, if you like what I do, put at least a star on Github.
       "20": 3.0,
       "80": 2.5
     },
-    
+
     "attackDamage": {
       // 1% for boost damage x4
       "1": 4.0,
@@ -38,7 +32,7 @@ Please, if you like what I do, put at least a star on Github.
       "7": 1.3,
       "10": 1.2
     },
-    
+
     "movementSpeed": {
       // 1% for boost movement speed x1.7
       "1": 1.7,
@@ -49,7 +43,7 @@ Please, if you like what I do, put at least a star on Github.
       "10": 1.05
     }
   },
-  
+
   "potions": {
     // The effects are endless
     // 5% chance for regeneration1 effect
@@ -57,7 +51,7 @@ Please, if you like what I do, put at least a star on Github.
     // 10% chance for regeneration2 effect
     "regeneration2": 10
   },
-  
+
   "equipment": {
     // 10% that there will be an attempt to issue armor
     "armorDropChance": 10.0,
@@ -67,7 +61,7 @@ Please, if you like what I do, put at least a star on Github.
     "armorEnchantChance": 10.0,
     // 10% that the weapon will be enchanted
     "weaponEnchantChance": 10.0,
-    
+
     "armor": {
       // if armorDropChance has worked, then we begin to accidentally try to work every element of armor
       "item": {
@@ -88,7 +82,7 @@ Please, if you like what I do, put at least a star on Github.
         "leather": 20
       }
     },
-    
+
     "weapon": {
       // if weaponDropChance has worked, then we begin to accidentally try to dare weapons
       "item": {
@@ -108,9 +102,9 @@ Please, if you like what I do, put at least a star on Github.
         "wooden": 10
       }
     },
-    
+
     "enchant": {
-      // Protection is used only for armor, Sharpness for weapons (swords, axes, picks, shovels), Power for onions
+      // Protection is used only for armor, Sharpness for weapons (swords, axes, picks, shovels), Power for bows
       // 5% for sharpness1
       "sharpness1": 5,
       // 4% for sharpness2
