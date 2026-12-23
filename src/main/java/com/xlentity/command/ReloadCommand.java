@@ -21,7 +21,13 @@ public final class ReloadCommand {
                         .requires(src -> src.hasPermission(2))    // OP-level ≥ 2
                         .then(Commands.literal("reload")
                                 .executes(ctx -> {
-                                    Config.reload();
+                                    try {
+                                        Config.reload();
+                                    } catch (IllegalStateException ex) {
+                                        ctx.getSource().sendFailure(Component.literal(
+                                                "Сохранены прежние настройки. " + ex.getMessage()));
+                                        return 0;
+                                    }
                                     ctx.getSource().sendSuccess(
                                             () -> Component.literal("[xlentity] config reloaded ✔"),
                                             true);

@@ -43,60 +43,49 @@ public final class Config {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Path PATH = FMLPaths.CONFIGDIR.get().resolve("xlentity.json");
 
-    private static ConfigData DATA;   // хранит последнюю загруженную версию
-
-    /* ---------- статический блок ---------- */
-
     static {
-        DATA = loadOrCreate();
-        applyToStatics(DATA);
+        try {
+            reload();
+        } catch (IllegalStateException invalid) {
+            com.mojang.logging.LogUtils.getLogger().error("Using defaults in memory for {}", PATH, invalid);
+            applyToStatics(createDefaults());
+        }
     }
 
-    private Config() {
-    }  // utility-class
+    private Config() {}
 
-    /* =====================================================================
-     *  PUBLIC   :: /xlentity reload
-     * ===================================================================*/
     public static synchronized void reload() {
-        DATA = loadOrCreate();
-        applyToStatics(DATA);
-    }
-
-    /* =====================================================================
-     *  JSON-файл: загрузка или автогенерация
-     * ===================================================================*/
-    private static ConfigData loadOrCreate() {
         try {
             if (Files.notExists(PATH)) {
-                ConfigData defaults = createDefaults();
-                save(defaults);
-                return defaults;
+                Files.createDirectories(PATH.getParent());
+                Files.writeString(PATH, GSON.toJson(createDefaults()), StandardOpenOption.CREATE_NEW);
             }
-            String json = Files.readString(PATH);
-            return GSON.fromJson(json, ConfigData.class);
-        } catch (Exception ex) {
-            ex.printStackTrace();
-            ConfigData fallback = createDefaults();
-            save(fallback);
-            return fallback;
+            applyToStatics(parse(Files.readString(PATH)));
+        } catch (IOException | RuntimeException failure) {
+            throw new IllegalStateException("xlentity.json — " + failure.getMessage(), failure);
         }
     }
 
-    private static void save(ConfigData data) {
-        try {
-            Files.createDirectories(PATH.getParent());
-            Files.writeString(PATH, GSON.toJson(data),
-                    StandardOpenOption.CREATE,
-                    StandardOpenOption.TRUNCATE_EXISTING);
-        } catch (IOException io) {
-            io.printStackTrace();
+    private static ConfigData parse(String json) {
+        var root = GSON.fromJson(json, com.google.gson.JsonObject.class);
+        if (root == null || !root.has("attributes") || !root.has("equipment")) {
+            throw new IllegalArgumentException("Отсутствуют attributes или equipment");
         }
+        var d = GSON.fromJson(root, ConfigData.class);
+        var e = d.equipment;
+        for (var weights : java.util.List.of(d.attributes.maxHealth, d.attributes.attackDamage,
+                d.attributes.movementSpeed, d.potions, e.armor.item, e.armor.type, e.weapon.item,
+                e.weapon.type, e.enchant)) {
+            weights.forEach((key, value) -> {
+                if (key.isBlank() || value == null || !Double.isFinite(value) || value < 0)
+                    throw new IllegalArgumentException("Неверный вес " + key);
+            });
+        }
+        for (var attributes : java.util.List.of(d.attributes.maxHealth, d.attributes.attackDamage,
+                d.attributes.movementSpeed)) attributes.keySet().forEach(Integer::parseInt);
+        return d;
     }
 
-    /* =====================================================================
-     *  Перекладываем значения в публичные поля
-     * ===================================================================*/
     private static void applyToStatics(ConfigData d) {
         // Сначала строим все снимки в стороне (при ошибке в данных ничего не публикуется), затем публикуем.
         Map<Integer, Double> health = snapshot(toIntDoubleMap(d.attributes.maxHealth));
